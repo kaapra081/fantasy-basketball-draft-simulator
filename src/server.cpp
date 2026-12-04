@@ -146,19 +146,20 @@ void startDraft(const map<string, string>& form) {
     }
     randomize_draft_order(state.order);
     state.started = true;
-    state.notice = "Draft started. Computer teams pick automatically.";
+    state.notice.clear();
     advanceComputers();
 }
 
 string renderRosterCards() {
     ostringstream out;
     for (int t = 0; t < NUM_TEAMS; ++t) {
-        out << "<section class='team-card'><div class='team-head'><div><p class='eyebrow'>" << (state.human[t] ? "YOUR TEAM" : "COMPUTER")
-            << "</p><h3>" << htmlEscape(state.teams[t].name) << "</h3></div><strong>" << state.teams[t].players_drafted << "/" << ROSTER_SIZE << "</strong></div><ol class='roster'>";
+        out << "<section class='team-card'><div class='team-head'><h3>"
+            << htmlEscape(state.teams[t].name) << "</h3><small>"
+            << state.teams[t].players_drafted << "/" << ROSTER_SIZE << "</small></div><ol class='roster'>";
         for (int slot = 0; slot < ROSTER_SIZE; ++slot) {
             int p = state.teams[t].player_index[slot];
             out << "<li><span class='slot'>" << htmlEscape(slot_name(slot)) << "</span>";
-            if (p < 0) out << "<span class='muted'>Open roster spot</span>";
+            if (p < 0) out << "<span class='muted'>—</span>";
             else out << "<span>" << htmlEscape(state.players[p].name) << " <small>" << state.players[p].pos1 << "/" << state.players[p].pos2 << "</small></span><b>" << fixed << setprecision(1) << state.players[p].projection << "</b>";
             out << "</li>";
         }
@@ -169,12 +170,12 @@ string renderRosterCards() {
 
 string renderDraftBoard() {
     ostringstream out;
-    out << "<section class='panel'><div class='section-title'><div><p class='eyebrow'>LIVE DRAFT</p><h2>Pick tracker</h2></div><span class='pill'>" << state.picksMade << " / " << NUM_TEAMS * ROSTER_SIZE << " picks</span></div>";
+    out << "<section class='panel'><div class='section-title'><h2>Draft</h2><span class='pill'>" << state.picksMade << " / " << NUM_TEAMS * ROSTER_SIZE << " picks</span></div>";
     if (state.picksMade < NUM_TEAMS * ROSTER_SIZE) {
         int team = currentTeamIndex();
-        out << "<div class='next-pick'><span>On the clock</span><strong>Round " << state.picksMade / NUM_TEAMS + 1 << " · " << htmlEscape(state.teams[team].name) << "</strong>";
+        out << "<div class='next-pick'><strong>Round " << state.picksMade / NUM_TEAMS + 1 << " · " << htmlEscape(state.teams[team].name) << "</strong>";
         if (state.human[team] && hasLegalPick(team)) {
-            out << "<form method='post' action='/pick'><label for='player_id'>Choose an available player</label><select id='player_id' name='player_id' required>";
+            out << "<form method='post' action='/pick'><label for='player_id'>Player</label><select id='player_id' name='player_id' required>";
             for (int i = 0; i < state.playerCount; ++i) {
                 Player& p = state.players[i];
                 if (!p.drafted && position_limit_ok(state.teams[team], p) && find_roster_slot(state.teams[team], p) != -1)
@@ -184,10 +185,10 @@ string renderDraftBoard() {
         } else if (state.human[team]) out << "<p class='muted'>No legal picks are available for this team.</p>";
         else out << "<p class='muted'>Computer picks will run automatically.</p>";
         out << "</div>";
-    } else out << "<div class='next-pick'><span>Draft complete</span><strong>All 52 players have been drafted.</strong><p class='muted'>Review projected rosters below or simulate a game.</p></div>";
+    } else out << "<div class='next-pick'><strong>Draft complete</strong></div>";
     out << "<details><summary>Draft order</summary><ol class='order'>";
     for (int i = 0; i < NUM_TEAMS; ++i) out << "<li>" << htmlEscape(state.teams[state.order[i]].name) << (state.human[state.order[i]] ? " <small>human</small>" : "") << "</li>";
-    out << "</ol></details><details><summary>Recent picks (" << state.history.size() << ")</summary><ol class='history'>";
+    out << "</ol></details><details><summary>Recent picks</summary><ol class='history'>";
     size_t begin = state.history.size() > 12 ? state.history.size() - 12 : 0;
     for (size_t i = begin; i < state.history.size(); ++i) out << "<li><span>R" << state.history[i].round << "</span>" << htmlEscape(state.history[i].team) << " drafted " << htmlEscape(state.history[i].player) << "</li>";
     out << "</ol></details></section>";
@@ -196,7 +197,7 @@ string renderDraftBoard() {
 
 string renderPlayers() {
     ostringstream out;
-    out << "<section class='panel'><div class='section-title'><div><p class='eyebrow'>PLAYER POOL</p><h2>Available players</h2></div><span class='muted'>Sorted by projection</span></div><div class='table-wrap'><table><thead><tr><th>Player</th><th>Pos</th><th>PTS</th><th>REB</th><th>AST</th><th>Projection</th><th>Status</th></tr></thead><tbody>";
+    out << "<section><div class='table-wrap'><table><thead><tr><th>Player</th><th>Pos</th><th>PTS</th><th>REB</th><th>AST</th><th>Projection</th><th>Status</th></tr></thead><tbody>";
     for (int i = 0; i < state.playerCount; ++i) {
         Player& p = state.players[i];
         if (p.drafted) continue;
@@ -205,7 +206,7 @@ string renderPlayers() {
             int team = currentTeamIndex();
             legal = state.human[team] && position_limit_ok(state.teams[team], p) && find_roster_slot(state.teams[team], p) != -1;
         }
-        out << "<tr><td>" << htmlEscape(p.name) << "</td><td>" << p.pos1 << "/" << p.pos2 << "</td><td>" << fixed << setprecision(1) << p.points << "</td><td>" << p.rebounds << "</td><td>" << p.assists << "</td><td>" << p.projection << "</td><td><span class='tag " << (legal ? "available" : "muted-tag") << "'>" << (legal ? "Pickable" : "Available") << "</span></td></tr>";
+        out << "<tr><td>" << htmlEscape(p.name) << "</td><td>" << p.pos1 << "/" << p.pos2 << "</td><td>" << fixed << setprecision(1) << p.points << "</td><td>" << p.rebounds << "</td><td>" << p.assists << "</td><td>" << p.projection << "</td><td><span class='tag " << (legal ? "available" : "muted-tag") << "'>" << (legal ? "Eligible" : "Ineligible") << "</span></td></tr>";
     }
     out << "</tbody></table></div></section>";
     return out.str();
@@ -237,7 +238,7 @@ void simulateLeague() {
 string renderSimulation() {
     if (!state.simulationDone) return "";
     ostringstream out;
-    out << "<section class='panel'><div class='section-title'><div><p class='eyebrow'>SAMPLE GAME</p><h2>Simulated team scores</h2></div><span class='pill'>Randomized box scores</span></div><p class='muted'>Scoring: PTS + 1.2 × REB + 1.5 × AST + 3 × STL + 3 × BLK − TO.</p><div class='score-grid'>";
+    out << "<section class='panel'><div class='section-title'><h2>Game scores</h2></div><p class='muted'>Scoring: PTS + 1.2 × REB + 1.5 × AST + 3 × STL + 3 × BLK − TO.</p><div class='score-grid'>";
     for (int t = 0; t < NUM_TEAMS; ++t) out << "<div class='score-card'><span>" << htmlEscape(state.teams[t].name) << "</span><strong>" << fixed << setprecision(1) << state.teamScores[t] << "</strong></div>";
     out << "</div><details><summary>Player box scores</summary><div class='table-wrap'><table><thead><tr><th>Team</th><th>Player</th><th>PTS</th><th>REB</th><th>AST</th><th>STL</th><th>BLK</th><th>TO</th><th>Fantasy</th></tr></thead><tbody>";
     for (const auto& row : state.simulation) out << "<tr><td>" << htmlEscape(row.team) << "</td><td>" << htmlEscape(row.player) << "</td><td>" << row.points << "</td><td>" << row.rebounds << "</td><td>" << row.assists << "</td><td>" << row.steals << "</td><td>" << row.blocks << "</td><td>" << row.turnovers << "</td><td>" << fixed << setprecision(1) << row.score << "</td></tr>";
@@ -248,21 +249,69 @@ string renderSimulation() {
 string page() {
     ostringstream out;
     out << R"HTML(<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fantasy Draft Room</title><style>
-:root{--ink:#14231f;--muted:#65746e;--paper:#f4f6f2;--card:#fff;--green:#1e6b51;--lime:#c7ef69;--line:#e1e8e1;--shadow:0 12px 35px #153c2e12}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.top{background:#123c30;color:#fff;padding:26px max(22px,calc((100% - 1180px)/2))}.brand{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#c7ef69;font-weight:800}.hero{max-width:1180px;margin:0 auto;padding:50px 22px 38px}.hero-wrap{max-width:1180px;margin:auto}.hero h1{font-size:clamp(34px,5vw,58px);line-height:1.05;letter-spacing:-.04em;max-width:730px;margin:9px 0 15px}.hero p{max-width:700px;color:#d4e2dc;margin:0}.layout{max-width:1180px;margin:0 auto;padding:0 22px 56px}.cols{display:grid;grid-template-columns:1.1fr .9fr;gap:20px}.panel,.team-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow);margin-bottom:20px}.section-title,.team-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.section-title h2,.team-head h3{margin:0;font-size:22px;letter-spacing:-.02em}.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:var(--green);font-weight:800;margin:0 0 4px}.pill,.tag{display:inline-block;border-radius:999px;background:#edf6e5;color:#315c38;padding:5px 10px;font-size:12px;font-weight:700}.muted{color:var(--muted)}.setup-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field label,.next-pick label{display:block;font-size:13px;font-weight:700;margin:0 0 6px}.field input,.field select,.next-pick select{width:100%;border:1px solid #cad6ce;border-radius:10px;padding:12px;background:#fff;color:var(--ink);font:inherit}.button{display:inline-block;border:0;border-radius:10px;background:var(--green);color:#fff;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer;margin-top:12px}.button:hover{background:#174f3d}.button.secondary{background:#e9efeb;color:#244236}.note{padding:12px 14px;background:#f0f7e6;border-radius:10px;margin:12px 0}.next-pick{margin:18px 0;padding:17px;background:#f3f7ef;border:1px solid var(--line);border-radius:14px}.next-pick>span{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.1em}.next-pick>strong{display:block;font-size:22px;margin:3px 0 12px}.next-pick form{display:grid;grid-template-columns:1fr auto;align-items:end;gap:12px}.next-pick form .button{margin:0}.team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.team-card{margin:0;padding:18px}.team-head{margin-bottom:12px}.team-head strong{font-size:13px;color:var(--green)}.roster{list-style:none;margin:0;padding:0}.roster li{display:grid;grid-template-columns:48px 1fr auto;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.slot{font-weight:800;color:var(--green)}.roster small{color:var(--muted);margin-left:3px}.total{display:flex;justify-content:space-between;border-top:2px solid var(--line);padding-top:10px;margin-top:6px}.table-wrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:650px;font-size:13px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line)}th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.muted-tag{background:#f0f2f1;color:#75817b}.order,.history{margin-bottom:0}.order li,.history li{padding:5px 0}.history span{display:inline-block;background:#edf6e5;color:#315c38;border-radius:6px;padding:1px 6px;margin-right:8px;font-size:12px}.history li{font-size:13px}details{border-top:1px solid var(--line);padding:13px 0 2px}summary{font-weight:750;cursor:pointer}.score-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}.score-card{background:#f3f7ef;padding:14px;border-radius:12px}.score-card span,.score-card strong{display:block}.score-card span{font-size:12px;color:var(--muted)}.score-card strong{font-size:24px;color:var(--green)}.footer{color:var(--muted);font-size:12px;text-align:center;padding:8px 0 30px}@media(max-width:780px){.cols{grid-template-columns:1fr}.team-grid{grid-template-columns:1fr}.score-grid{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.setup-grid{grid-template-columns:1fr}.next-pick form{grid-template-columns:1fr}.section-title{align-items:flex-start;flex-direction:column}.hero{padding-top:36px}}
-</style></head><body><header class="top"><div class="brand">Courtside · Fantasy Basketball</div></header><section class="hero"><div class="hero-wrap"><p class="eyebrow" style="color:#c7ef69">Build your lineup</p><h1>Fantasy Draft Room</h1><p>Run a 4-team snake draft, make your picks, and compare projected rosters. Computer teams fill their picks automatically.</p></div></section><main class="layout">)HTML";
-    if (!state.notice.empty()) out << "<div class='note'>" << htmlEscape(state.notice) << "</div>";
+* { box-sizing: border-box; }
+body { margin: 0; color: #202222; background: #fff; font: 16px/1.45 -apple-system, BlinkMacSystemFont, Arial, sans-serif; }
+main { max-width: 1180px; margin: auto; padding: 32px clamp(16px,4vw,48px) 64px; }
+h1 { margin: 0 0 32px; padding-bottom: 16px; border-bottom: 2px solid; font-size: clamp(26px,4vw,38px); letter-spacing: -.04em; }
+h2, h3 { margin: 0; line-height: 1.25; }
+h2 { font-size: 21px; } h3 { font-size: 16px; }
+form, section { min-width: 0; }
+.setup { max-width: 420px; }
+label { display: block; font-weight: 600; margin: 0 0 5px; }
+input, select, button { border-radius: 0; font: inherit; color: inherit; }
+input, select { width: 100%; padding: 9px 12px; background-color: white; border: 1px solid #8c9090; }
+select { appearance: none; padding-right: 32px; background-image: linear-gradient(45deg,transparent 50%,#222 50%),linear-gradient(135deg,#222 50%,transparent 50%); background-position: calc(100% - 17px) 50%,calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+button { appearance: none; padding: 9px 17px; border: 1px solid #202222; background: #202222; color: #fff; cursor: pointer; }
+button:hover { background: #424545; } .secondary { color: #202222; background: white; } .secondary:hover { background: #eee; }
+:focus-visible { outline: 2px solid #1463a5; outline-offset: 2px; }
+.setup details { margin: 18px 0; } .field { margin-top: 12px; }
+summary { cursor: pointer; padding: 8px 0; }
+.section-title, .team-head, .total { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.pill, small, .muted { color: #606464; }
+.panel { margin-bottom: 28px; } .section-title { margin-bottom: 12px; }
+.next-pick strong { display: block; margin-bottom: 12px; }
+.next-pick form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 10px; margin: 12px 0; }
+.next-pick label { grid-column: 1 / -1; }
+.team-grid, .score-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+.team-head, .total, .score-card { border-top: 1px solid #777; padding: 8px 0; }
+.roster { list-style: none; padding: 0; margin: 0; }
+.roster li { display: grid; grid-template-columns: 48px 1fr auto; gap: 8px; }
+.roster li, th, td { padding: 6px 2px; border-bottom: 1px solid #ddd; font-size: 14px; }
+.table-wrap { overflow-x: auto; } table { width: 100%; border-collapse: collapse; }
+th, td { text-align: right; padding: 7px 8px; white-space: nowrap; } th:first-child, td:first-child { text-align: left; }
+table, .roster, .total { font-variant-numeric: tabular-nums; }
+.history span { margin-right: 8px; } .note { margin: 0 0 16px; }
+.score-card strong { display: block; font-size: 24px; }
+@media (max-width: 640px) { .team-grid, .next-pick form { grid-template-columns: 1fr; } main { padding-top: 20px; } }
+</style></head><body><main><h1>Fantasy Basketball Draft</h1>)HTML";
+    if (!state.notice.empty())
+        out << "<p class='note' role='status'>" << htmlEscape(state.notice) << "</p>";
     if (!state.started) {
-        out << "<section class='panel'><div class='section-title'><div><p class='eyebrow'>NEW LEAGUE</p><h2>Set up your draft</h2></div><span class='pill'>4 teams · 13 players each</span></div><p class='muted'>Choose how many people are playing. Give the first human team or teams a name; blank names become Team 1, Team 2, and so on.</p><form method='post' action='/start'><div class='setup-grid'><div class='field'><label for='human_count'>Number of human players</label><select id='human_count' name='human_count'><option value='1'>1 human + 3 computers</option><option value='2'>2 humans + 2 computers</option><option value='3'>3 humans + 1 computer</option><option value='4'>4 human teams</option></select></div>";
-        for (int i = 0; i < NUM_TEAMS; ++i) out << "<div class='field'><label for='team_" << i << "'>" << (i == 0 ? "First human team" : "Human team " + to_string(i + 1)) << " name</label><input id='team_" << i << "' name='team_" << i << "' maxlength='24' placeholder='" << (i == 0 ? "My Team" : "Optional") << "'></div>";
-        out << "</div><button class='button' type='submit'>Start draft</button></form></section><section class='panel'><p class='eyebrow'>HOW IT WORKS</p><h2>One pick at a time</h2><p class='muted'>Choose an eligible player when your team is on the clock. Computer teams draft by projection. The roster follows PG, SG, SF, PF, C, G, F, three UTIL, and three BENCH slots.</p></section>";
-    } else {
-        out << "<div class='cols'><div>" << renderDraftBoard() << "<section class='panel'><div class='section-title'><div><p class='eyebrow'>LEAGUE ROSTERS</p><h2>Projected lineup</h2></div><span class='muted'>Projection formula from the source project</span></div><div class='team-grid'>" << renderRosterCards() << "</div></section></div><div>" << renderPlayers();
-        if (state.picksMade == NUM_TEAMS * ROSTER_SIZE) {
-            out << "<section class='panel'><p class='eyebrow'>NEXT STEP</p><h2>Play a sample game</h2><p class='muted'>Generate randomized player stat lines and compare the four team scores.</p><form method='post' action='/simulate'><button class='button' type='submit'>" << (state.simulationDone ? "Simulate another game" : "Simulate game") << "</button></form></section>" << renderSimulation();
+        out << R"HTML(<form class="setup" method="post" action="/start">
+<label for="human_count">Human teams</label>
+<select id="human_count" name="human_count">
+<option value="1">1 human, 3 computers</option><option value="2">2 humans, 2 computers</option>
+<option value="3">3 humans, 1 computer</option><option value="4">4 humans</option></select>
+<details><summary>Team names (optional)</summary>)HTML";
+        for (int i = 0; i < NUM_TEAMS; ++i) {
+            out << "<div class='field'><label for='team_" << i << "'>Team " << i + 1
+                << "</label><input id='team_" << i << "' name='team_" << i << "' maxlength='24'></div>";
         }
-        out << "</div></div><form method='post' action='/reset'><button class='button secondary' type='submit'>Start a new draft</button></form>";
+        out << "</details><button>Start draft</button></form>";
+    } else {
+        out << renderDraftBoard();
+        if (state.picksMade < NUM_TEAMS * ROSTER_SIZE) {
+            out << "<details class='panel'><summary>Available players</summary>" << renderPlayers() << "</details>";
+        } else {
+            out << "<form class='panel' method='post' action='/simulate'><button>"
+                << (state.simulationDone ? "Simulate again" : "Simulate game") << "</button></form>"
+                << renderSimulation();
+        }
+        out << "<section class='panel'><h2 class='section-title'>Rosters</h2><div class='team-grid'>"
+            << renderRosterCards() << "</div></section>"
+            << "<form method='post' action='/reset'><button class='secondary'>New draft</button></form>";
     }
-    out << "<p class='footer'>Runs only on this Mac at 127.0.0.1 · C++ server · No JavaScript</p></main></body></html>";
+    out << "</main></body></html>";
     return out.str();
 }
 
@@ -318,12 +367,12 @@ void handleClient(int client) {
                 state.notice = "That player is no longer an eligible pick. Please choose again.";
             else {
                 recordPick(team, player);
-                state.notice = state.picksMade == NUM_TEAMS * ROSTER_SIZE ? "Draft complete. Review the four rosters below." : "Pick saved. Computer teams have drafted through their next turn.";
+                state.notice = "Drafted " + state.players[player].name + ".";
                 advanceComputers();
             }
         }
     } else if (method == "POST" && path == "/simulate") {
-        if (state.started && state.picksMade == NUM_TEAMS * ROSTER_SIZE) { simulateLeague(); state.notice = "Sample game simulated."; }
+        if (state.started && state.picksMade == NUM_TEAMS * ROSTER_SIZE) { simulateLeague(); state.notice.clear(); }
         else state.notice = "Finish the draft before simulating a game.";
     } else if (method == "POST" && path == "/reset") state = AppState{};
     sendResponse(client, page());
