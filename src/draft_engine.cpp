@@ -296,6 +296,65 @@ void run_snake_draft(Team teams[], int order[], bool human_teams[], Player playe
     }
 }
 
+double total_projection(Team team, Player players[])
+{
+    double total = 0;
+    for (int i = 0; i < ROSTER_SIZE; i++)
+        if (team.player_index[i] != -1) total += players[team.player_index[i]].projection;
+    return total;
+}
+
+void show_final_roster(Team team, Player players[])
+{
+
+    
+    cout << "\n" << team.name << " Final Roster\n";
+    cout << left << setw(9) << "Slot" << setw(20) << "Player" << setw(10) << "Position" << "Projection\n";
+    for (int i = 0; i < ROSTER_SIZE; i++)
+    {
+        int p = team.player_index[i];
+        cout << left << setw(9) << team.roster_slot[i] << setw(20) << players[p].name
+             << setw(10) << players[p].pos1 + "/" + players[p].pos2
+             << fixed << setprecision(1) << players[p].projection << "\n";
+    }
+    cout << "Total projected fantasy points: " << fixed << setprecision(1)
+         << total_projection(team, players) << "\n";
+}
+
+double calculate_fantasy_points(int points, int rebounds, int assists, int steals, int blocks, int turnovers)
+{
+    
+    return points + rebounds * 1.2 + assists * 1.5 + steals * 3 + blocks * 3 - turnovers;
+}
+
+void simulate_game(Team team, Player players[])
+{
+
+
+    
+    double team_score = 0;
+    cout << "\nGame Simulation\n";
+    cout << "Scoring: PTS + 1.2*REB + 1.5*AST + 3*STL + 3*BLK - TO\n\n";
+    for (int i = 0; i < ROSTER_SIZE; i++)
+    {
+        Player p = players[team.player_index[i]];
+        int points = (int)(p.points * 0.7) + rand() % 16;
+        int rebounds = (int)(p.rebounds * 0.6) + rand() % 7;
+        int assists = (int)(p.assists * 0.5) + rand() % 6;
+        int steals = rand() % 4;
+        int blocks = rand() % 4;
+        int turnovers = rand() % 6;
+        double score = calculate_fantasy_points(points, rebounds, assists, steals, blocks, turnovers);
+        team_score += score;
+        cout << left << setw(20) << p.name << " PTS " << setw(2) << points << " REB " << setw(2) << rebounds
+             << " AST " << setw(2) << assists << " STL " << steals << " BLK " << blocks << " TO " << turnovers
+             << "  Fantasy: " << fixed << setprecision(1) << score << "\n";
+    }
+    cout << "\nFinal simulated team score: " << fixed << setprecision(1) << team_score << "\n";
+}
+
+
+
 string slot_name(int slot)
 {
     if (slot == 0) return "PG";
