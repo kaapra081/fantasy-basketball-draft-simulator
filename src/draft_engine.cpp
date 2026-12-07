@@ -83,3 +83,38 @@ void set_player(Player players[], int index, string name, string pos1, string po
     players[index].drafted = false;
 }
 
+void make_teams(Team teams[])
+{
+
+    for (int i = 0; i < NUM_TEAMS; i++)
+    {
+        if (i == 0) teams[i].name = "Computer Team 1";
+        if (i == 1) teams[i].name = "Computer Team 2";
+        if (i == 2) teams[i].name = "Computer Team 3";
+        if (i == 3) teams[i].name = "Computer Team 4";
+        teams[i].players_drafted = 0;
+        teams[i].pg_count = teams[i].sg_count = teams[i].sf_count = 0;
+        teams[i].pf_count = teams[i].c_count = 0;
+        for (int j = 0; j < ROSTER_SIZE; j++)
+        {
+            teams[i].player_index[j] = -1;
+            teams[i].roster_slot[j] = "";
+        }
+    }
+}
+
+void randomize_draft_order(int order[])
+{
+
+
+    
+    for (int i = 0; i < NUM_TEAMS; i++) order[i] = i;
+    for (int i = 0; i < NUM_TEAMS; i++)
+    {
+        int other = rand() % NUM_TEAMS;
+        int temp = order[i];
+        order[i] = order[other];
+        order[other] = temp;
+    }
+}
+
