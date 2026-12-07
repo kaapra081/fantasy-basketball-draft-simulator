@@ -246,3 +246,72 @@ string renderSimulation() {
     return out.str();
 }
 
+string page() {
+    ostringstream out;
+    out << R"HTML(<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fantasy Draft Room</title><style>
+* { box-sizing: border-box; }
+body { margin: 0; color: #202222; background: #fff; font: 16px/1.45 -apple-system, BlinkMacSystemFont, Arial, sans-serif; }
+main { max-width: 1180px; margin: auto; padding: 32px clamp(16px,4vw,48px) 64px; }
+h1 { margin: 0 0 32px; padding-bottom: 16px; border-bottom: 2px solid; font-size: clamp(26px,4vw,38px); letter-spacing: -.04em; }
+h2, h3 { margin: 0; line-height: 1.25; }
+h2 { font-size: 21px; } h3 { font-size: 16px; }
+form, section { min-width: 0; }
+.setup { max-width: 420px; }
+label { display: block; font-weight: 600; margin: 0 0 5px; }
+input, select, button { border-radius: 0; font: inherit; color: inherit; }
+input, select { width: 100%; padding: 9px 12px; background-color: white; border: 1px solid #8c9090; }
+select { appearance: none; padding-right: 32px; background-image: linear-gradient(45deg,transparent 50%,#222 50%),linear-gradient(135deg,#222 50%,transparent 50%); background-position: calc(100% - 17px) 50%,calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+button { appearance: none; padding: 9px 17px; border: 1px solid #202222; background: #202222; color: #fff; cursor: pointer; }
+button:hover { background: #424545; } .secondary { color: #202222; background: white; } .secondary:hover { background: #eee; }
+:focus-visible { outline: 2px solid #1463a5; outline-offset: 2px; }
+.setup details { margin: 18px 0; } .field { margin-top: 12px; }
+summary { cursor: pointer; padding: 8px 0; }
+.section-title, .team-head, .total { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.pill, small, .muted { color: #606464; }
+.panel { margin-bottom: 28px; } .section-title { margin-bottom: 12px; }
+.next-pick strong { display: block; margin-bottom: 12px; }
+.next-pick form { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px 10px; margin: 12px 0; }
+.next-pick label { grid-column: 1 / -1; }
+.team-grid, .score-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px; }
+.team-head, .total, .score-card { border-top: 1px solid #777; padding: 8px 0; }
+.roster { list-style: none; padding: 0; margin: 0; }
+.roster li { display: grid; grid-template-columns: 48px 1fr auto; gap: 8px; }
+.roster li, th, td { padding: 6px 2px; border-bottom: 1px solid #ddd; font-size: 14px; }
+.table-wrap { overflow-x: auto; } table { width: 100%; border-collapse: collapse; }
+th, td { text-align: right; padding: 7px 8px; white-space: nowrap; } th:first-child, td:first-child { text-align: left; }
+table, .roster, .total { font-variant-numeric: tabular-nums; }
+.history span { margin-right: 8px; } .note { margin: 0 0 16px; }
+.score-card strong { display: block; font-size: 24px; }
+@media (max-width: 640px) { .team-grid, .next-pick form { grid-template-columns: 1fr; } main { padding-top: 20px; } }
+</style></head><body><main><h1>Fantasy Basketball Draft</h1>)HTML";
+    if (!state.notice.empty())
+        out << "<p class='note' role='status'>" << htmlEscape(state.notice) << "</p>";
+    if (!state.started) {
+        out << R"HTML(<form class="setup" method="post" action="/start">
+<label for="human_count">Human teams</label>
+<select id="human_count" name="human_count">
+<option value="1">1 human, 3 computers</option><option value="2">2 humans, 2 computers</option>
+<option value="3">3 humans, 1 computer</option><option value="4">4 humans</option></select>
+<details><summary>Team names (optional)</summary>)HTML";
+        for (int i = 0; i < NUM_TEAMS; ++i) {
+            out << "<div class='field'><label for='team_" << i << "'>Team " << i + 1
+                << "</label><input id='team_" << i << "' name='team_" << i << "' maxlength='24'></div>";
+        }
+        out << "</details><button>Start draft</button></form>";
+    } else {
+        out << renderDraftBoard();
+        if (state.picksMade < NUM_TEAMS * ROSTER_SIZE) {
+            out << "<details class='panel'><summary>Available players</summary>" << renderPlayers() << "</details>";
+        } else {
+            out << "<form class='panel' method='post' action='/simulate'><button>"
+                << (state.simulationDone ? "Simulate again" : "Simulate game") << "</button></form>"
+                << renderSimulation();
+        }
+        out << "<section class='panel'><h2 class='section-title'>Rosters</h2><div class='team-grid'>"
+            << renderRosterCards() << "</div></section>"
+            << "<form method='post' action='/reset'><button class='secondary'>New draft</button></form>";
+    }
+    out << "</main></body></html>";
+    return out.str();
+}
+
