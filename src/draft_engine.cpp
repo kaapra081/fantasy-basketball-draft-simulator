@@ -1,0 +1,85 @@
+#include "draft_engine.hpp"
+#include <cstdlib>
+#include <iomanip>
+#include <iostream>
+using namespace std;
+
+void load_players(Player players[], int& n)
+{
+
+    
+    n = 52;
+    set_player(players, 0, "Luka Doncic", "PG", "SG", 33.5, 7.7, 8.3, 1.6, 0.5, 4.0);
+    set_player(players, 1, "Shai Gilgeous-Alexander", "PG", "SG", 31.1, 4.3, 6.6, 1.4, 0.8, 2.2);
+    set_player(players, 2, "Nikola Jokic", "C", "PF", 27.7, 12.9, 10.7, 1.4, 0.8, 3.7);
+    set_player(players, 3, "Victor Wembanyama", "C", "PF", 25.0, 11.5, 3.1, 1.0, 3.1, 2.4);
+    set_player(players, 4, "Giannis Antetokounmpo", "PF", "C", 28.5, 12.9, 5.1, 0.9, 1.2, 3.2);
+    set_player(players, 5, "Anthony Edwards", "SG", "SF", 28.8, 5.8, 4.8, 1.3, 0.6, 3.2);
+    set_player(players, 6, "Jayson Tatum", "SF", "PF", 26.7, 6.9, 6.7, 0.9, 0.7, 3.3);
+    set_player(players, 7, "Cade Cunningham", "PG", "SG", 24.2, 5.1, 8.3, 1.3, 0.9, 3.3);
+    set_player(players, 8, "Karl-Anthony Towns", "C", "PF", 24.5, 11.9, 3.1, 0.8, 0.7, 2.7);
+    set_player(players, 9, "Trae Young", "PG", "SG", 24.0, 3.2, 8.8, 1.2, 0.2, 4.0);
+    set_player(players, 10, "Donovan Mitchell", "SG", "PG", 27.9, 4.5, 5.7, 1.5, 0.3, 2.8);
+    set_player(players, 11, "Kevin Durant", "SF", "PF", 26.0, 5.5, 4.8, 0.8, 0.9, 3.2);
+    set_player(players, 12, "LeBron James", "SF", "PF", 24.4, 7.2, 7.2, 1.1, 0.6, 3.4);
+    set_player(players, 13, "Stephen Curry", "PG", "SG", 25.3, 4.4, 6.0, 1.1, 0.4, 2.9);
+    set_player(players, 14, "Jalen Brunson", "PG", "SG", 26.0, 3.3, 6.8, 0.8, 0.1, 2.4);
+    set_player(players, 15, "Tyrese Maxey", "PG", "SG", 28.3, 3.7, 6.1, 1.0, 0.4, 2.8);
+    set_player(players, 16, "Domantas Sabonis", "C", "PF", 20.4, 13.2, 6.4, 0.8, 0.5, 3.1);
+    set_player(players, 17, "Devin Booker", "SG", "PG", 26.1, 3.9, 6.0, 0.8, 0.3, 3.1);
+    set_player(players, 18, "Jalen Johnson", "PF", "SF", 21.0, 10.3, 7.9, 1.6, 0.8, 3.1);
+    set_player(players, 19, "Scottie Barnes", "SF", "PF", 27.5, 6.6, 5.2, 1.7, 1.2, 3.0);
+    set_player(players, 20, "Jamal Murray", "PG", "SG", 25.4, 4.6, 5.2, 1.3, 0.9, 2.4);
+    set_player(players, 21, "Bam Adebayo", "C", "PF", 20.1, 10.0, 4.4, 1.1, 0.8, 2.5);
+    set_player(players, 22, "Chet Holmgren", "C", "PF", 18.5, 8.9, 2.2, 0.8, 2.3, 1.7);
+    set_player(players, 23, "Evan Mobley", "PF", "C", 18.6, 9.3, 3.3, 0.9, 1.6, 1.9);
+    set_player(players, 24, "Alperen Sengun", "C", "PF", 20.4, 9.1, 6.2, 1.1, 0.8, 2.9);
+    set_player(players, 25, "James Harden", "PG", "SG", 22.0, 5.8, 8.0, 1.4, 0.6, 3.5);
+    set_player(players, 26, "Tyrese Haliburton", "PG", "SG", 19.0, 3.9, 9.2, 1.5, 0.6, 2.1);
+    set_player(players, 27, "Paolo Banchero", "PF", "SF", 25.0, 7.8, 4.8, 0.9, 0.6, 2.7);
+    set_player(players, 28, "Franz Wagner", "SF", "PF", 24.6, 7.1, 4.4, 1.1, 0.4, 2.5);
+    set_player(players, 29, "Jaylen Brown", "SG", "SF", 28.7, 6.1, 4.7, 1.2, 0.5, 2.9);
+    set_player(players, 30, "Kawhi Leonard", "SF", "PF", 27.9, 5.6, 3.8, 1.7, 0.7, 1.9);
+    set_player(players, 31, "Pascal Siakam", "PF", "SF", 24.0, 7.2, 4.1, 0.9, 0.5, 2.0);
+    set_player(players, 32, "Deni Avdija", "SF", "PF", 24.2, 7.5, 6.7, 1.0, 0.6, 2.6);
+    set_player(players, 33, "Zion Williamson", "PF", "C", 24.6, 7.2, 5.3, 1.1, 0.6, 3.0);
+    set_player(players, 34, "LaMelo Ball", "PG", "SG", 25.2, 5.5, 7.4, 1.4, 0.3, 3.9);
+    set_player(players, 35, "De'Aaron Fox", "PG", "SG", 23.0, 4.6, 6.1, 1.5, 0.4, 2.5);
+    set_player(players, 36, "Kyrie Irving", "PG", "SG", 24.7, 4.6, 5.1, 1.3, 0.4, 2.1);
+    set_player(players, 37, "Joel Embiid", "C", "PF", 27.0, 8.2, 4.5, 0.9, 1.4, 3.3);
+    set_player(players, 38, "Rudy Gobert", "C", "PF", 12.0, 11.5, 1.8, 0.7, 1.7, 1.6);
+    set_player(players, 39, "Josh Giddey", "PG", "SG", 17.0, 7.4, 9.2, 1.0, 0.6, 3.2);
+    set_player(players, 40, "Brandon Ingram", "SF", "PF", 22.0, 5.5, 5.2, 0.8, 0.4, 2.6);
+    set_player(players, 41, "Jaren Jackson Jr.", "PF", "C", 22.0, 5.7, 2.3, 1.1, 1.8, 2.1);
+    set_player(players, 42, "Lauri Markkanen", "PF", "SF", 20.0, 7.2, 2.2, 0.8, 0.5, 1.8);
+    set_player(players, 43, "Mikal Bridges", "SF", "SG", 19.0, 4.5, 3.6, 1.1, 0.5, 1.6);
+    set_player(players, 44, "Jarrett Allen", "C", "PF", 14.0, 9.7, 2.5, 0.8, 1.2, 1.6);
+    set_player(players, 45, "Jalen Williams", "SF", "SG", 21.0, 5.6, 5.1, 1.6, 0.7, 2.2);
+    set_player(players, 46, "Derrick White", "SG", "PG", 16.0, 4.2, 4.5, 1.0, 1.1, 1.4);
+    set_player(players, 47, "Ausar Thompson", "SF", "SG", 13.0, 8.0, 3.5, 1.7, 0.9, 1.7);
+    set_player(players, 48, "Jrue Holiday", "PG", "SG", 12.0, 4.4, 5.1, 1.1, 0.5, 1.8);
+    set_player(players, 49, "OG Anunoby", "SF", "PF", 18.0, 4.8, 2.2, 1.4, 0.7, 1.5);
+    set_player(players, 50, "Myles Turner", "C", "PF", 15.0, 6.5, 1.6, 0.7, 1.9, 1.4);
+    set_player(players, 51, "Amen Thompson", "PG", "SF", 15.0, 8.0, 5.0, 1.3, 0.8, 2.1);
+}
+
+
+
+void set_player(Player players[], int index, string name, string pos1, string pos2,
+                double points, double rebounds, double assists, double steals,
+                double blocks, double turnovers)
+{
+    players[index].name = name;
+    players[index].pos1 = pos1;
+    players[index].pos2 = pos2;
+    players[index].points = points;
+    players[index].rebounds = rebounds;
+    players[index].assists = assists;
+    players[index].steals = steals;
+    players[index].blocks = blocks;
+    players[index].turnovers = turnovers;
+    players[index].projection = points + rebounds * 1.2 + assists * 1.5 +
+                                steals * 3 + blocks * 3 - turnovers;
+    players[index].drafted = false;
+}
+
