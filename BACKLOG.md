@@ -1,51 +1,35 @@
-# Two-week issue backlog
+# Team backlog
 
-**Window:** December 4–18, 2026  
-**Owners are proposed first-name assignments.** No GitHub usernames were supplied. Items below are future work; no work is claimed for Lucas or Akhil.
+Fourteen open issues, ordered below by GitHub number. Each owner has four or five items. Lucas and Akhil are named in the issue descriptions pending their GitHub handles.
 
-## Issue 1 — Audit projections and player data
-- **Owner:** Lucas
-- **Due:** December 7, 2026
-- **Task:** Verify the 52 player records, positions, and projection formula against the source project; document assumptions.
-- **Done when:** Every record has positions and stat fields, and the formula is described consistently in the app and docs.
+| Issue | Task | Proposed owner |
+|---|---|---|
+| [#1](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/1) | Audit projections and player data | Lucas |
+| [#2](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/2) | Exercise draft and roster edge cases | Akhil |
+| [#3](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/3) | Improve keyboard and small-screen usability | Kaavin |
+| [#4](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/4) | Add local save and resume | Lucas |
+| [#5](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/5) | Add a guided demo path | Akhil |
+| [#6](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/6) | Rehearse the class presentation | Kaavin |
+| [#7](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/7) | Trace one player's fantasy score | Lucas |
+| [#8](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/8) | Trace the selection sort on three players | Akhil |
+| [#9](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/9) | Explain how a pick changes the stored team | Kaavin |
+| [#10](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/10) | Check the computer's fallback against the position rule | Lucas |
+| [#11](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/11) | Show why the snake order reverses | Akhil |
+| [#12](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/12) | Compare a roster array with the pick history vector | Kaavin |
+| [#13](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/13) | Check game totals against the player box scores | Lucas |
+| [#14](https://github.com/kaapra081/fantasy-basketball-draft-simulator/issues/14) | Check that invalid player numbers leave the draft intact | Akhil |
 
-## Issue 2 — Exercise draft and roster edge cases
-- **Owner:** Akhil
-- **Due:** December 9, 2026
-- **Task:** Walk through drafts with one and four human teams; check snake turns, duplicate picks, and full rosters.
-- **Done when:** A manual checklist records results and no invalid player can enter a roster.
+## Eight-week learning sequence
 
-## Issue 3 — Improve keyboard and small-screen usability
-- **Owner:** Kaavin
-- **Due:** December 11, 2026
-- **Task:** Review keyboard operation and narrow-window layout; improve focus visibility and labels.
-- **Done when:** Forms work by keyboard, focus is visible, and tables remain readable on a phone-sized viewport.
+This is a suggested order for working through the project. The repository's first recorded commit is December 4, 2026. The dates and authors in Git are the record of work.
 
-## Issue 4 — Add local save and resume
-- **Owner:** Lucas
-- **Due:** December 14, 2026
-- **Task:** Save draft state to a local data file and restore it after restarting the server.
-- **Done when:** Team names, pick order, drafted players, and rosters resume correctly; malformed data gives a clear error.
-
-## Issue 5 — Add a guided demo path
-- **Owner:** Akhil
-- **Due:** December 16, 2026
-- **Task:** Add a repeatable setup that gets a new user to a sample interaction quickly.
-- **Done when:** A new user can follow it in under two minutes and the regular draft still works.
-
-## Issue 6 — Rehearse the class presentation
-- **Owner:** Kaavin
-- **Due:** December 18, 2026
-- **Task:** Prepare a 5–10 minute explanation and demo with a speaking part for each member.
-- **Done when:** The group demonstrates a pick, computer turns, a roster, and simulation; each member speaks; screen and HDMI are checked; the group prepares for questions.
-
-## Balanced split
-
-| Student | Issues | Share |
-|---|---:|---:|
-| Lucas | 1, 4 | 2 of 6 |
-| Akhil | 2, 5 | 2 of 6 |
-| Kaavin | 3, 6 | 2 of 6 |
-
-These are planning assignments, not evidence that anyone has started or completed an issue.
-
+| Week | Focus | Issues |
+|---|---|---|
+| 1 | Understand the supplied player data and score one player by hand | #1, #7 |
+| 2 | Sort player projections, then trace the round and turn calculations | #8, #11 |
+| 3 | Follow how a pick changes a team and the history vector | #9, #12 |
+| 4 | Check legal picks and the computer fallback | #2, #10 |
+| 5 | Check invalid input and simulated totals | #14, #13 |
+| 6 | Save a draft and restore it | #4 |
+| 7 | Check keyboard controls and prepare a guided demo | #3, #5 |
+| 8 | Rehearse the group presentation | #6 |

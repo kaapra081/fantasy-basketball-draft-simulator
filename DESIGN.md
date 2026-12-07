@@ -47,3 +47,22 @@ Projection: points + 1.2 × rebounds + 1.5 × assists + 3 × steals + 3 × block
 
 One draft is held in memory and clears when the server restarts. One shared session is intended at a time. Player projections and league size are fixed in this version.
 
+
+## Ohlone CS-102 walkthrough
+
+Start with one pick. The browser sends the selected player's number. The draft engine uses that number as an array index, checks the team's slots, and records the pick. The next page shows the changed roster.
+
+| Concept | Example to trace |
+|---|---|
+| Arithmetic in a function | In `calculate_fantasy_points`, 10 points, 5 rebounds, 2 assists, 1 steal, 0 blocks and 2 turnovers give 10 + 6 + 3 + 3 − 2 = **20 fantasy points**. |
+| Nested loops | For projections 12, 18, 15, `selection_sort_by_projection` first moves 18 to index 0, then moves 15 to index 1. The computer can scan this sorted array from the front. |
+| Decisions and array indexes | `find_roster_slot` skips occupied slots. With PG open, a PG/SG player fits slot 0. The returned index identifies exactly which roster entry to update. |
+| Structs and references | `Player` groups one player's data. Passing `Team&` to `add_player_to_team` updates the stored team so the next turn sees its new roster. |
+| Vectors | Each pick appends a record to `history`. A team has a fixed array of 13 slots, while the history vector grows from zero to one entry per pick. |
+| Integer division and remainder | With order A, B, C, D, picks 4 and 5 both belong to D. For pick 5, four picks have been made. Division by 4 gives round index 1, and the remainder 0 becomes slot 3 in the reversed order. |
+
+Canvas lists programming assignments for chapters 4–6 and a chapter 7 linked-list program. Earlier exercises included merging sorted vectors and finding a maximum by traversing pointers. A linked list is useful when nodes need to be inserted or removed. Here a roster slot has a fixed index throughout the draft, so an array is a natural fit.
+
+The browser layer adds HTTP, operating-system sockets and HTML/CSS. These are project extensions. For a class walkthrough, start in `draft_engine.cpp` and follow one pick before opening `server.cpp`.
+
+One rule needs review. If the computer finds no fully eligible player, its fallback checks for an open slot but skips the position-limit check. Issue #10 tracks that difference.

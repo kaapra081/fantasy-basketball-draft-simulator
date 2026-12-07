@@ -29,7 +29,7 @@ The server binds only to 127.0.0.1. The application logic and server are C++; th
 - src/server.cpp: local HTTP server, browser pages, draft state, and game simulation.
 - run.sh: compiles and launches the project.
 - DESIGN.md: assignment rubric and presentation notes.
-- BACKLOG.md: six proposed issues for December 4–18, 2026.
+- BACKLOG.md: 14 GitHub issues and an eight-week learning sequence.
 
 The uploaded source had a repeated second copy of the program. The repository keeps one copy of its 52-player engine. No teammate work is represented as completed; backlog owners are proposed assignments.
 
