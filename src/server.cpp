@@ -94,3 +94,59 @@ string cleanTeamName(string name, int index) {
     return clean;
 }
 
+// Alternate the order on every round to preserve the snake draft.
+int currentTeamIndex() {
+    int round = state.picksMade / NUM_TEAMS;
+    int place = state.picksMade % NUM_TEAMS;
+    return state.order[(round % 2 == 0) ? place : NUM_TEAMS - 1 - place];
+}
+
+bool hasLegalPick(int teamIndex) {
+    for (int i = 0; i < state.playerCount; ++i)
+        if (!state.players[i].drafted && position_limit_ok(state.teams[teamIndex], state.players[i]) &&
+            find_roster_slot(state.teams[teamIndex], state.players[i]) != -1) return true;
+    return false;
+}
+
+void recordPick(int teamIndex, int playerIndex) {
+    add_player_to_team(state.teams[teamIndex], playerIndex, state.players);
+    state.history.push_back({state.picksMade / NUM_TEAMS + 1, state.teams[teamIndex].name, state.players[playerIndex].name});
+    ++state.picksMade;
+}
+
+// Run automated selections until a human turn or the end of the 52-pick draft.
+void advanceComputers() {
+    while (state.picksMade < NUM_TEAMS * ROSTER_SIZE) {
+        int team = currentTeamIndex();
+        if (state.human[team]) break;
+        int choice = computer_pick(state.teams[team], state.players, state.playerCount);
+        if (choice < 0) {
+            for (int i = 0; i < state.playerCount; ++i) {
+                if (!state.players[i].drafted && find_roster_slot(state.teams[team], state.players[i]) != -1) { choice = i; break; }
+            }
+        }
+        if (choice < 0) { state.notice = "No legal picks remain. Reset the draft to try again."; return; }
+        recordPick(team, choice);
+    }
+}
+
+void startDraft(const map<string, string>& form) {
+    state = AppState{};
+    int humanCount = 1;
+    auto count = form.find("human_count");
+    if (count != form.end()) humanCount = atoi(count->second.c_str());
+    if (humanCount < 1 || humanCount > NUM_TEAMS) humanCount = 1;
+    load_players(state.players, state.playerCount);
+    selection_sort_by_projection(state.players, state.playerCount);
+    make_teams(state.teams);
+    for (int i = 0; i < humanCount; ++i) {
+        auto name = form.find("team_" + to_string(i));
+        state.teams[i].name = cleanTeamName(name == form.end() ? "" : name->second, i);
+        state.human[i] = true;
+    }
+    randomize_draft_order(state.order);
+    state.started = true;
+    state.notice.clear();
+    advanceComputers();
+}
+
