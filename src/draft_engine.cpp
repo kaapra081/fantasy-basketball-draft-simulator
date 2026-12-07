@@ -118,6 +118,18 @@ void randomize_draft_order(int order[])
     }
 }
 
+void show_draft_order(Team teams[], int order[], bool human_teams[])
+{
+    cout << "\nDraft order (12 rounds, snake format):\n";
+    for (int i = 0; i < NUM_TEAMS; i++)
+    {
+        cout << i + 1 << ". " << teams[order[i]].name;
+        if (human_teams[order[i]]) cout << "  <-- Human player";
+        cout << "\n";
+    }
+    cout << "\nRoster slots: PG, SG, SF, PF, C, G, F, UTIL, UTIL, UTIL, BENCH, BENCH, BENCH\n";
+}
+
 void selection_sort_by_projection(Player players[], int n)
 {
 
@@ -138,6 +150,22 @@ void swap_players(Player& first, Player& second)
     first = second;
     second = temp;
 }
+
+void show_available_players(Player players[], int n)
+{
+    cout << "\nAvailable players (enter the number at the left):\n";
+    cout << left << setw(4) << "#" << setw(18) << "Name" << setw(9) << "Position"
+         << setw(9) << "Pts" << setw(9) << "Reb" << setw(9) << "Ast" << "Projection\n";
+    for (int i = 0; i < n; i++)
+        if (!players[i].drafted)
+            cout << left << setw(4) << i + 1 << setw(18) << players[i].name
+                 << setw(9) << players[i].pos1 + "/" + players[i].pos2
+                 << setw(9) << fixed << setprecision(1) << players[i].points
+                 << setw(9) << players[i].rebounds << setw(9) << players[i].assists
+                 << fixed << setprecision(1) << players[i].projection << "\n";
+}
+
+
 
 int find_roster_slot(Team team, Player player)
 {
@@ -195,6 +223,77 @@ int computer_pick(Team team, Player players[], int n)
         if (!players[i].drafted && position_limit_ok(team, players[i]) && find_roster_slot(team, players[i]) != -1)
             return i;
     return -1;
+}
+
+int get_user_pick(Team team, Player players[], int n)
+{
+    int choice;
+    while (true)
+    {
+        show_available_players(players, n);
+        cout << "\nChoose a player number: ";
+        cin >> choice;
+        choice--;
+        if (choice < 0 || choice >= n) cout << "That number is not in the player list.\n";
+        else if (players[choice].drafted) cout << "That player was already drafted.\n";
+        else if (!position_limit_ok(team, players[choice])) cout << "You already have three players at this player's positions.\n";
+        else if (find_roster_slot(team, players[choice]) == -1) cout << "That player cannot fit an open roster slot.\n";
+        else return choice;
+    }
+}
+
+void show_roster_progress(Team team, Player players[])
+{
+    cout << "\n" << team.name << " roster so far:\n";
+    for (int i = 0; i < ROSTER_SIZE; i++)
+    {
+        cout << slot_name(i) << ": ";
+        if (team.player_index[i] == -1) cout << "open";
+        else cout << players[team.player_index[i]].name;
+        cout << "\n";
+    }
+}
+
+void run_snake_draft(Team teams[], int order[], bool human_teams[], Player players[], int n)
+{
+
+    
+    for (int round = 0; round < ROSTER_SIZE; round++)
+    {
+        cout << "\nRound " << round + 1 << "\n";
+        for (int turn = 0; turn < NUM_TEAMS; turn++)
+        {
+            int place;
+            if (round % 2 == 0)
+                place = turn;
+            else
+                place = NUM_TEAMS - 1 - turn;
+            int team_number = order[place];
+            int choice;
+            if (human_teams[team_number])
+            {
+                cout << "\nHuman turn: " << teams[team_number].name << "\n";
+                choice = get_user_pick(teams[team_number], players, n);
+            }
+            else choice = computer_pick(teams[team_number], players, n);
+
+            if (choice != -1)
+            {
+                add_player_to_team(teams[team_number], choice, players);
+                if (human_teams[team_number])
+                {
+                    cout << "\nYou drafted " << players[choice].name << " ("
+                         << players[choice].pos1 << "/" << players[choice].pos2 << ").\n";
+                    show_roster_progress(teams[team_number], players);
+                }
+                else
+                {
+                    cout << teams[team_number].name << " drafted " << players[choice].name << " ("
+                         << players[choice].pos1 << "/" << players[choice].pos2 << ").\n";
+                }
+            }
+        }
+    }
 }
 
 string slot_name(int slot)
