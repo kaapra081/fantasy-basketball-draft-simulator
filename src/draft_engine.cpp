@@ -118,3 +118,24 @@ void randomize_draft_order(int order[])
     }
 }
 
+void selection_sort_by_projection(Player players[], int n)
+{
+
+    
+    for (int i = 0; i < n - 1; i++)
+    {
+        int largest = i;
+        for (int j = i + 1; j < n; j++)
+            if (players[j].projection > players[largest].projection)
+                largest = j;
+        swap_players(players[i], players[largest]);
+    }
+}
+
+void swap_players(Player& first, Player& second)
+{
+    Player temp = first;
+    first = second;
+    second = temp;
+}
+
