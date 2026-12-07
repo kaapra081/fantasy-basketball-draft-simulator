@@ -155,6 +155,23 @@ int find_roster_slot(Team team, Player player)
     return -1;
 }
 
+bool position_limit_ok(Team team, Player player)
+{
+
+    
+    if (player.pos1 == "PG" && team.pg_count < 3) return true;
+    if (player.pos1 == "SG" && team.sg_count < 3) return true;
+    if (player.pos1 == "SF" && team.sf_count < 3) return true;
+    if (player.pos1 == "PF" && team.pf_count < 3) return true;
+    if (player.pos1 == "C" && team.c_count < 3) return true;
+    if (player.pos2 == "PG" && team.pg_count < 3) return true;
+    if (player.pos2 == "SG" && team.sg_count < 3) return true;
+    if (player.pos2 == "SF" && team.sf_count < 3) return true;
+    if (player.pos2 == "PF" && team.pf_count < 3) return true;
+    if (player.pos2 == "C" && team.c_count < 3) return true;
+    return false;
+}
+
 string slot_name(int slot)
 {
     if (slot == 0) return "PG";
