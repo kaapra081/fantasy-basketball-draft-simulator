@@ -172,6 +172,31 @@ bool position_limit_ok(Team team, Player player)
     return false;
 }
 
+void add_player_to_team(Team& team, int player_number, Player players[])
+{
+
+    
+    int slot = find_roster_slot(team, players[player_number]);
+    team.player_index[slot] = player_number;
+    team.roster_slot[slot] = slot_name(slot);
+    team.players_drafted++;
+    players[player_number].drafted = true;
+
+    if (players[player_number].pos1 == "PG") team.pg_count++;
+    if (players[player_number].pos1 == "SG") team.sg_count++;
+    if (players[player_number].pos1 == "SF") team.sf_count++;
+    if (players[player_number].pos1 == "PF") team.pf_count++;
+    if (players[player_number].pos1 == "C") team.c_count++;
+}
+
+int computer_pick(Team team, Player players[], int n)
+{
+    for (int i = 0; i < n; i++)
+        if (!players[i].drafted && position_limit_ok(team, players[i]) && find_roster_slot(team, players[i]) != -1)
+            return i;
+    return -1;
+}
+
 string slot_name(int slot)
 {
     if (slot == 0) return "PG";
