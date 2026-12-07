@@ -315,3 +315,90 @@ table, .roster, .total { font-variant-numeric: tabular-nums; }
     return out.str();
 }
 
+string readRequest(int client) {
+    string request;
+    char buffer[4096];
+    size_t expected = 0;
+    while (request.size() < 65536) {
+        ssize_t received = recv(client, buffer, sizeof(buffer), 0);
+        if (received <= 0) break;
+        request.append(buffer, static_cast<size_t>(received));
+        size_t split = request.find("\r\n\r\n");
+        if (split != string::npos) {
+            string headers = request.substr(0, split);
+            size_t at = headers.find("Content-Length:");
+            if (at != string::npos) expected = static_cast<size_t>(strtoul(headers.c_str() + at + 15, nullptr, 10));
+            if (request.size() >= split + 4 + expected) break;
+        }
+    }
+    return request;
+}
+
+void sendResponse(int client, const string& body) {
+    string response = "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: " + to_string(body.size()) + "\r\nConnection: close\r\nX-Content-Type-Options: nosniff\r\n\r\n" + body;
+    size_t sent = 0;
+    while (sent < response.size()) {
+        ssize_t count = send(client, response.data() + sent, response.size() - sent, 0);
+        if (count <= 0) break;
+        sent += static_cast<size_t>(count);
+    }
+}
+
+// The listener is bound to loopback in main, so browser requests stay on this Mac.
+void handleClient(int client) {
+    string raw = readRequest(client);
+    size_t firstEnd = raw.find("\r\n");
+    size_t split = raw.find("\r\n\r\n");
+    if (firstEnd == string::npos || split == string::npos) { sendResponse(client, page()); return; }
+    istringstream line(raw.substr(0, firstEnd));
+    string method, path, version;
+    line >> method >> path >> version;
+    string body = raw.substr(split + 4);
+    map<string, string> form = parseForm(body);
+    if (method == "POST" && path == "/start") startDraft(form);
+    else if (method == "POST" && path == "/pick") {
+        if (!state.started || state.picksMade >= NUM_TEAMS * ROSTER_SIZE) state.notice = "Start a draft before choosing a player.";
+        else {
+            int team = currentTeamIndex();
+            int player = form.count("player_id") ? atoi(form["player_id"].c_str()) : -1;
+            if (!state.human[team]) state.notice = "It is not a human team's turn yet.";
+            else if (player < 0 || player >= state.playerCount || state.players[player].drafted ||
+                     !position_limit_ok(state.teams[team], state.players[player]) || find_roster_slot(state.teams[team], state.players[player]) < 0)
+                state.notice = "That player is no longer an eligible pick. Please choose again.";
+            else {
+                recordPick(team, player);
+                state.notice = "Drafted " + state.players[player].name + ".";
+                advanceComputers();
+            }
+        }
+    } else if (method == "POST" && path == "/simulate") {
+        if (state.started && state.picksMade == NUM_TEAMS * ROSTER_SIZE) { simulateLeague(); state.notice.clear(); }
+        else state.notice = "Finish the draft before simulating a game.";
+    } else if (method == "POST" && path == "/reset") state = AppState{};
+    sendResponse(client, page());
+}
+
+int main(int argc, char* argv[]) {
+    int port = argc > 1 ? atoi(argv[1]) : 8080;
+    if (port < 1024 || port > 65535) { cerr << "Choose a port between 1024 and 65535.\n"; return 1; }
+    signal(SIGPIPE, SIG_IGN);
+    int server = socket(AF_INET, SOCK_STREAM, 0);
+    if (server < 0) { cerr << "Could not create the local server socket.\n"; return 1; }
+    int reuse = 1;
+    setsockopt(server, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_port = htons(static_cast<uint16_t>(port));
+    inet_pton(AF_INET, "127.0.0.1", &address.sin_addr);
+    if (::bind(server, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0 || listen(server, 10) < 0) {
+        cerr << "Could not open 127.0.0.1:" << port << ". Try another port, for example ./run.sh 8081.\n";
+        close(server); return 1;
+    }
+    cout << "Fantasy Draft Room is ready at http://127.0.0.1:" << port << "\nPress Control-C to stop.\n";
+    while (true) {
+        int client = accept(server, nullptr, nullptr);
+        if (client < 0) continue;
+        handleClient(client);
+        close(client);
+    }
+}
