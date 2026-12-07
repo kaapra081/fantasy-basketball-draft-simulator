@@ -139,3 +139,31 @@ void swap_players(Player& first, Player& second)
     second = temp;
 }
 
+int find_roster_slot(Team team, Player player)
+{
+
+    
+    string slots[ROSTER_SIZE] = {"PG", "SG", "SF", "PF", "C", "G", "F", "UTIL", "UTIL", "UTIL", "BENCH", "BENCH", "BENCH"};
+    for (int i = 0; i < ROSTER_SIZE; i++)
+    {
+        if (team.player_index[i] != -1) continue;
+        if (slots[i] == player.pos1 || slots[i] == player.pos2) return i;
+        if (slots[i] == "G" && (player.pos1 == "PG" || player.pos1 == "SG" || player.pos2 == "PG" || player.pos2 == "SG")) return i;
+        if (slots[i] == "F" && (player.pos1 == "SF" || player.pos1 == "PF" || player.pos2 == "SF" || player.pos2 == "PF")) return i;
+        if (slots[i] == "UTIL" || slots[i] == "BENCH") return i;
+    }
+    return -1;
+}
+
+string slot_name(int slot)
+{
+    if (slot == 0) return "PG";
+    if (slot == 1) return "SG";
+    if (slot == 2) return "SF";
+    if (slot == 3) return "PF";
+    if (slot == 4) return "C";
+    if (slot == 5) return "G";
+    if (slot == 6) return "F";
+    if (slot < 10) return "UTIL";
+    return "BENCH";
+}
