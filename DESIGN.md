@@ -30,7 +30,7 @@ The server binds to 127.0.0.1. Each browser action submits an ordinary HTML form
 2. Shuffle the four-team order.
 3. Traverse forward, then backward on alternating rounds.
 4. Computer teams choose the highest-projection eligible player. Human teams choose from eligible undrafted players.
-5. After 52 picks, show projected rosters and allow a simulated game.
+5. A team passes automatically when no remaining player is eligible. After 52 turns, show projected rosters and allow a simulated game.
 
 Projection: points + 1.2 × rebounds + 1.5 × assists + 3 × steals + 3 × blocks − turnovers. The sample game uses this scoring formula with randomized player stats.
 
@@ -64,5 +64,3 @@ Start with one pick. The browser sends the selected player's number. The draft e
 Canvas lists programming assignments for chapters 4–6 and a chapter 7 linked-list program. Earlier exercises included merging sorted vectors and finding a maximum by traversing pointers. A linked list is useful when nodes need to be inserted or removed. Here a roster slot has a fixed index throughout the draft, so an array is a natural fit.
 
 The browser layer adds HTTP, operating-system sockets and HTML/CSS. These are project extensions. For a class walkthrough, start in `draft_engine.cpp` and follow one pick before opening `server.cpp`.
-
-One rule needs review. If the computer finds no fully eligible player, its fallback checks for an open slot but skips the position-limit check. Issue #10 tracks that difference.

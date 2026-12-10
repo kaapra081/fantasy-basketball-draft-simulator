@@ -2,6 +2,7 @@
 #include <cstdlib>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 using namespace std;
 
 void load_players(Player players[], int& n)
@@ -120,7 +121,7 @@ void randomize_draft_order(int order[])
 
 void show_draft_order(Team teams[], int order[], bool human_teams[])
 {
-    cout << "\nDraft order (12 rounds, snake format):\n";
+    cout << "\nDraft order (13 rounds, snake format):\n";
     for (int i = 0; i < NUM_TEAMS; i++)
     {
         cout << i + 1 << ". " << teams[order[i]].name;
@@ -227,12 +228,19 @@ int computer_pick(Team team, Player players[], int n)
 
 int get_user_pick(Team team, Player players[], int n)
 {
+    if (computer_pick(team, players, n) < 0) return -1;
     int choice;
     while (true)
     {
         show_available_players(players, n);
         cout << "\nChoose a player number: ";
-        cin >> choice;
+        if (!(cin >> choice)) {
+            if (cin.eof()) return -1;
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            continue;
+        }
+        if (choice <= 0 || choice > n) continue;
         choice--;
         if (choice < 0 || choice >= n) cout << "That number is not in the player list.\n";
         else if (players[choice].drafted) cout << "That player was already drafted.\n";
@@ -313,6 +321,7 @@ void show_final_roster(Team team, Player players[])
     for (int i = 0; i < ROSTER_SIZE; i++)
     {
         int p = team.player_index[i];
+        if (p < 0) continue;
         cout << left << setw(9) << team.roster_slot[i] << setw(20) << players[p].name
              << setw(10) << players[p].pos1 + "/" + players[p].pos2
              << fixed << setprecision(1) << players[p].projection << "\n";
@@ -337,6 +346,7 @@ void simulate_game(Team team, Player players[])
     cout << "Scoring: PTS + 1.2*REB + 1.5*AST + 3*STL + 3*BLK - TO\n\n";
     for (int i = 0; i < ROSTER_SIZE; i++)
     {
+        if (team.player_index[i] < 0) continue;
         Player p = players[team.player_index[i]];
         int points = (int)(p.points * 0.7) + rand() % 16;
         int rebounds = (int)(p.rebounds * 0.6) + rand() % 7;

@@ -26,7 +26,7 @@ struct AppState {
     int order[NUM_TEAMS]{};
     bool human[NUM_TEAMS]{};
     int playerCount = 0;
-    int picksMade = 0;
+    int turnsTaken = 0;
     bool started = false;
     bool simulationDone = false;
     string notice;
@@ -96,36 +96,28 @@ string cleanTeamName(string name, int index) {
 
 // Alternate the order on every round to preserve the snake draft.
 int currentTeamIndex() {
-    int round = state.picksMade / NUM_TEAMS;
-    int place = state.picksMade % NUM_TEAMS;
+    int round = state.turnsTaken / NUM_TEAMS;
+    int place = state.turnsTaken % NUM_TEAMS;
     return state.order[(round % 2 == 0) ? place : NUM_TEAMS - 1 - place];
-}
-
-bool hasLegalPick(int teamIndex) {
-    for (int i = 0; i < state.playerCount; ++i)
-        if (!state.players[i].drafted && position_limit_ok(state.teams[teamIndex], state.players[i]) &&
-            find_roster_slot(state.teams[teamIndex], state.players[i]) != -1) return true;
-    return false;
 }
 
 void recordPick(int teamIndex, int playerIndex) {
     add_player_to_team(state.teams[teamIndex], playerIndex, state.players);
-    state.history.push_back({state.picksMade / NUM_TEAMS + 1, state.teams[teamIndex].name, state.players[playerIndex].name});
-    ++state.picksMade;
+    state.history.push_back({state.turnsTaken / NUM_TEAMS + 1, state.teams[teamIndex].name, state.players[playerIndex].name});
+    ++state.turnsTaken;
 }
 
 // Run automated selections until a human turn or the end of the 52-pick draft.
 void advanceComputers() {
-    while (state.picksMade < NUM_TEAMS * ROSTER_SIZE) {
+    while (state.turnsTaken < NUM_TEAMS * ROSTER_SIZE) {
         int team = currentTeamIndex();
-        if (state.human[team]) break;
         int choice = computer_pick(state.teams[team], state.players, state.playerCount);
         if (choice < 0) {
-            for (int i = 0; i < state.playerCount; ++i) {
-                if (!state.players[i].drafted && find_roster_slot(state.teams[team], state.players[i]) != -1) { choice = i; break; }
-            }
+            state.history.push_back({state.turnsTaken / NUM_TEAMS + 1, state.teams[team].name, ""});
+            ++state.turnsTaken;
+            continue;
         }
-        if (choice < 0) { state.notice = "No legal picks remain. Reset the draft to try again."; return; }
+        if (state.human[team]) break;
         recordPick(team, choice);
     }
 }
@@ -170,11 +162,11 @@ string renderRosterCards() {
 
 string renderDraftBoard() {
     ostringstream out;
-    out << "<section class='panel'><div class='section-title'><h2>Draft</h2><span class='pill'>" << state.picksMade << " / " << NUM_TEAMS * ROSTER_SIZE << " picks</span></div>";
-    if (state.picksMade < NUM_TEAMS * ROSTER_SIZE) {
+    out << "<section class='panel'><div class='section-title'><h2>Draft</h2><span class='pill'>" << state.turnsTaken << " / " << NUM_TEAMS * ROSTER_SIZE << " turns</span></div>";
+    if (state.turnsTaken < NUM_TEAMS * ROSTER_SIZE) {
         int team = currentTeamIndex();
-        out << "<div class='next-pick'><strong>Round " << state.picksMade / NUM_TEAMS + 1 << " · " << htmlEscape(state.teams[team].name) << "</strong>";
-        if (state.human[team] && hasLegalPick(team)) {
+        out << "<div class='next-pick'><strong>Round " << state.turnsTaken / NUM_TEAMS + 1 << " · " << htmlEscape(state.teams[team].name) << "</strong>";
+        if (state.human[team]) {
             out << "<form method='post' action='/pick'><label for='player_id'>Player</label><select id='player_id' name='player_id' required>";
             for (int i = 0; i < state.playerCount; ++i) {
                 Player& p = state.players[i];
@@ -182,7 +174,7 @@ string renderDraftBoard() {
                     out << "<option value='" << i << "'>" << htmlEscape(p.name) << " · " << p.pos1 << "/" << p.pos2 << " · " << fixed << setprecision(1) << p.projection << " projected</option>";
             }
             out << "</select><button class='button' type='submit'>Draft player</button></form>";
-        } else if (state.human[team]) out << "<p class='muted'>No legal picks are available for this team.</p>";
+        }
         else out << "<p class='muted'>Computer picks will run automatically.</p>";
         out << "</div>";
     } else out << "<div class='next-pick'><strong>Draft complete</strong></div>";
@@ -190,7 +182,13 @@ string renderDraftBoard() {
     for (int i = 0; i < NUM_TEAMS; ++i) out << "<li>" << htmlEscape(state.teams[state.order[i]].name) << (state.human[state.order[i]] ? " <small>human</small>" : "") << "</li>";
     out << "</ol></details><details><summary>Recent picks</summary><ol class='history'>";
     size_t begin = state.history.size() > 12 ? state.history.size() - 12 : 0;
-    for (size_t i = begin; i < state.history.size(); ++i) out << "<li><span>R" << state.history[i].round << "</span>" << htmlEscape(state.history[i].team) << " drafted " << htmlEscape(state.history[i].player) << "</li>";
+    for (size_t i = begin; i < state.history.size(); ++i) {
+        const auto& pick = state.history[i];
+        out << "<li><span>R" << pick.round << "</span>" << htmlEscape(pick.team);
+        if (pick.player.empty()) out << " passed (no eligible player)";
+        else out << " drafted " << htmlEscape(pick.player);
+        out << "</li>";
+    }
     out << "</ol></details></section>";
     return out.str();
 }
@@ -202,7 +200,7 @@ string renderPlayers() {
         Player& p = state.players[i];
         if (p.drafted) continue;
         bool legal = false;
-        if (state.picksMade < NUM_TEAMS * ROSTER_SIZE) {
+        if (state.turnsTaken < NUM_TEAMS * ROSTER_SIZE) {
             int team = currentTeamIndex();
             legal = state.human[team] && position_limit_ok(state.teams[team], p) && find_roster_slot(state.teams[team], p) != -1;
         }
@@ -300,7 +298,7 @@ table, .roster, .total { font-variant-numeric: tabular-nums; }
         out << "</details><button>Start draft</button></form>";
     } else {
         out << renderDraftBoard();
-        if (state.picksMade < NUM_TEAMS * ROSTER_SIZE) {
+        if (state.turnsTaken < NUM_TEAMS * ROSTER_SIZE) {
             out << "<details class='panel'><summary>Available players</summary>" << renderPlayers() << "</details>";
         } else {
             out << "<form class='panel' method='post' action='/simulate'><button>"
@@ -357,10 +355,12 @@ void handleClient(int client) {
     map<string, string> form = parseForm(body);
     if (method == "POST" && path == "/start") startDraft(form);
     else if (method == "POST" && path == "/pick") {
-        if (!state.started || state.picksMade >= NUM_TEAMS * ROSTER_SIZE) state.notice = "Start a draft before choosing a player.";
+        if (!state.started || state.turnsTaken >= NUM_TEAMS * ROSTER_SIZE) state.notice = "Start a draft before choosing a player.";
         else {
             int team = currentTeamIndex();
-            int player = form.count("player_id") ? atoi(form["player_id"].c_str()) : -1;
+            int player = -1;
+            istringstream input(form["player_id"]);
+            if (!(input >> player) || !input.eof()) player = -1;
             if (!state.human[team]) state.notice = "It is not a human team's turn yet.";
             else if (player < 0 || player >= state.playerCount || state.players[player].drafted ||
                      !position_limit_ok(state.teams[team], state.players[player]) || find_roster_slot(state.teams[team], state.players[player]) < 0)
@@ -372,7 +372,7 @@ void handleClient(int client) {
             }
         }
     } else if (method == "POST" && path == "/simulate") {
-        if (state.started && state.picksMade == NUM_TEAMS * ROSTER_SIZE) { simulateLeague(); state.notice.clear(); }
+        if (state.started && state.turnsTaken == NUM_TEAMS * ROSTER_SIZE) { simulateLeague(); state.notice.clear(); }
         else state.notice = "Finish the draft before simulating a game.";
     } else if (method == "POST" && path == "/reset") state = AppState{};
     sendResponse(client, page());
